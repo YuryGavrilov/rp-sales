@@ -1,0 +1,36 @@
+services:
+  service-a:
+    build:
+      context: .
+      target: api
+    environment: &rabbitmq-client
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: sales
+      RABBITMQ_PASSWORD: sales-demo
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  service-b:
+    build:
+      context: .
+      target: worker
+    environment: *rabbitmq-client
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    environment:
+      RABBITMQ_DEFAULT_USER: sales
+      RABBITMQ_DEFAULT_PASS: sales-demo
+    ports:
+      - "127.0.0.1:15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
